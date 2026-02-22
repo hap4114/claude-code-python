@@ -50,17 +50,17 @@ def main():
     # TODO: Uncomment the following line to pass the first stage
     message = chat.choices[0].message
 
-# If normal text response
-if message.content:
-    print(message.content)
+    # If normal text response
+    if message.content:
+        print(message.content)
 
-# If tool call exists
-for tc in message.tool_calls or []:
-    args = json.loads(tc.function.arguments)
+    # If tool call exists
+    for tc in message.tool_calls or []:
+        args = json.loads(tc.function.arguments)
 
-    if tc.function.name == "Read":
-        with open(args["file_path"], "r") as f:
-            print(f.read())
+        if tc.function.name == "Read":
+            with open(args["file_path"], "r") as f:
+                print(f.read())
 
 
 if __name__ == "__main__":
