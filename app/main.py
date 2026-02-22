@@ -19,48 +19,59 @@ def main():
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
-    chat = client.chat.completions.create(
-    model="anthropic/claude-haiku-4.5",
-    messages=[{"role": "user", "content": args.p}],
-    tools=[{
-        "type": "function",
-        "function": {
-            "name": "Read",
-            "description": "Read and return the contents of a file",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "file_path": {
-                        "type": "string",
-                        "description": "The path to the file to read"
-                    }
-                },
-                "required": ["file_path"]
-            }
-        }
-    }]
-)
+    messages = [{"role": "user", "content": args.p}]
 
-    if not chat.choices or len(chat.choices) == 0:
+while True:
+    chat = client.chat.completions.create(
+        model="anthropic/claude-haiku-4.5",
+        messages=messages,
+        tools=[{
+            "type": "function",
+            "function": {
+                "name": "Read",
+                "description": "Read and return the contents of a file",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "file_path": {
+                            "type": "string",
+                            "description": "The path to the file to read"
+                        }
+                    },
+                    "required": ["file_path"]
+                }
+            }
+        }]
+    )
+
+    if not chat.choices:
         raise RuntimeError("no choices in response")
 
-    # You can use print statements as follows for debugging, they'll be visible when running tests.
-    print("Logs from your program will appear here!", file=sys.stderr)
-
-    # TODO: Uncomment the following line to pass the first stage
     message = chat.choices[0].message
 
-    # If normal text response
-    if message.content:
-        print(message.content)
+    # Add assistant response to conversation
+    messages.append(message)
 
-    # If tool call exists
-    for tc in message.tool_calls or []:
-        args = json.loads(tc.function.arguments)
+    # If no tool calls → final answer
+    if not message.tool_calls:
+        if message.content:
+            print(message.content)
+        break
+
+    # If tool calls exist → execute them
+    for tc in message.tool_calls:
+        args_dict = json.loads(tc.function.arguments)
 
         if tc.function.name == "Read":
-            with open(args["file_path"], "r") as f:
-                print(f.read())
+            with open(args_dict["file_path"], "r") as f:
+                tool_result = f.read()
+
+            # Append tool result to conversation
+            messages.append({
+                "role": "tool",
+                "tool_call_id": tc.id,
+                "content": tool_result
+            })
 
 
 if __name__ == "__main__":
