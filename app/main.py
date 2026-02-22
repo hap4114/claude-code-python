@@ -21,57 +21,57 @@ def main():
 
     messages = [{"role": "user", "content": args.p}]
 
-while True:
-    chat = client.chat.completions.create(
-        model="anthropic/claude-haiku-4.5",
-        messages=messages,
-        tools=[{
-            "type": "function",
-            "function": {
-                "name": "Read",
-                "description": "Read and return the contents of a file",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "file_path": {
-                            "type": "string",
-                            "description": "The path to the file to read"
-                        }
-                    },
-                    "required": ["file_path"]
+    while True:
+        chat = client.chat.completions.create(
+            model="anthropic/claude-haiku-4.5",
+            messages=messages,
+            tools=[{
+                "type": "function",
+                "function": {
+                    "name": "Read",
+                    "description": "Read and return the contents of a file",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "file_path": {
+                                "type": "string",
+                                "description": "The path to the file to read"
+                            }
+                        },
+                        "required": ["file_path"]
+                    }
                 }
-            }
-        }]
-    )
+            }]
+        )
 
-    if not chat.choices:
-        raise RuntimeError("no choices in response")
+        if not chat.choices:
+            raise RuntimeError("no choices in response")
 
-    message = chat.choices[0].message
+        message = chat.choices[0].message
 
-    # Add assistant response to conversation
-    messages.append(message)
+        # Add assistant response to conversation
+        messages.append(message)
 
-    # If no tool calls → final answer
-    if not message.tool_calls:
-        if message.content:
-            print(message.content)
-        break
+        # If no tool calls → final answer
+        if not message.tool_calls:
+            if message.content:
+                print(message.content)
+            break
 
-    # If tool calls exist → execute them
-    for tc in message.tool_calls:
-        args_dict = json.loads(tc.function.arguments)
+        # If tool calls exist → execute them
+        for tc in message.tool_calls:
+            args_dict = json.loads(tc.function.arguments)
 
-        if tc.function.name == "Read":
-            with open(args_dict["file_path"], "r") as f:
-                tool_result = f.read()
+            if tc.function.name == "Read":
+                with open(args_dict["file_path"], "r") as f:
+                    tool_result = f.read()
 
-            # Append tool result to conversation
-            messages.append({
-                "role": "tool",
-                "tool_call_id": tc.id,
-                "content": tool_result
-            })
+                # Append tool result to conversation
+                messages.append({
+                    "role": "tool",
+                    "tool_call_id": tc.id,
+                    "content": tool_result
+                })
 
 
 if __name__ == "__main__":
