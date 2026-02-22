@@ -41,7 +41,29 @@ def main():
                         "required": ["file_path"]
                     }
                 }
-            }]
+            },
+            {
+            "type": "function",
+            "function": {
+                "name": "Write",
+                "description": "Write content to a file",
+                "parameters": {
+                    "type": "object",
+                    "required": ["file_path", "content"],
+                    "properties": {
+                        "file_path": {
+                            "type": "string",
+                            "description": "The path of the file to write to"
+                        },
+                        "content": {
+                            "type": "string",
+                            "description": "The content to write to the file"
+                        }
+                    }
+                }
+            }
+        }
+            ]
         )
 
         if not chat.choices:
@@ -67,6 +89,21 @@ def main():
                     tool_result = f.read()
 
                 # Append tool result to conversation
+                messages.append({
+                    "role": "tool",
+                    "tool_call_id": tc.id,
+                    "content": tool_result
+                })
+
+            elif tc.function.name == "Write":
+
+                file_path = args_dict["file_path"]
+                content = args_dict["content"]
+
+                with open(file_path, "w") as f:
+                    f.write(content)
+                tool_result = "File written successfully"
+
                 messages.append({
                     "role": "tool",
                     "tool_call_id": tc.id,
